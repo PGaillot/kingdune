@@ -32,6 +32,7 @@ import { Bush } from "../entities/bush";
 import { Tool } from "../entities/tool";
 import { AudioEvent, AudioManager } from "../audio-manager";
 import { CollectibleThrower } from "../interfaces/collectible-thrower";
+import { Dart } from "../entities/dart";
 
 const MOON_IMAGE: HTMLImageElement = new Image();
 const SUN_IMAGE: HTMLImageElement = new Image();
@@ -69,6 +70,7 @@ export class World {
     workersShop: Shop;
     pistolShop: Shop;
     initialSietchPyons: number = 4;
+    darts: Dart[] = [];
 
     bushes: Bush[] = [];
 
@@ -350,7 +352,12 @@ export class World {
                 this.pyons = this.pyons.filter((p: Pyon) => p !== pyon);
                 this.fremens.push(new Fremen(pyon.x, pyon.y, pyon.worldContext));
             }
+        });
+
+        this.darts.forEach((dart: Dart) => {
+            dart.update(deltaSeconds)
         })
+
 
         this.muaddibs.forEach((muaddib: Muaddib) => {
             muaddib.updateWorldContexte(this.worldContext);
@@ -382,6 +389,7 @@ export class World {
         this.pyons.forEach((pyon: Pyon) => pyon.draw(ctx, camera));
 
         this.bushes.forEach((bush: Bush) => bush.draw(ctx, camera));
+        this.darts.forEach((dart: Dart) => dart.draw(ctx, camera))
 
         this.collectibles.forEach((collectible: Collectible) => collectible.draw(ctx, camera));
         this.player.draw(ctx, camera);

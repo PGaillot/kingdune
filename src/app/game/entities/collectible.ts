@@ -61,7 +61,7 @@ export class Collectible {
         if (event !== undefined) {
             switch (event.type) {
                 case 'hitGround':
-                    const hitValue: MeterPerSecond = event.value;
+                    const hitValue: MeterPerSecond = Math.abs(event.vY);
                     const hitVolume: number = inverseLerp(hitValue, MIN_BOUNCE_SPEED, MAX_BOUNCE_HIT);
                     soundEvent = { type: 'hitGround', volume: hitVolume }
             }

@@ -7,7 +7,7 @@ export type PhysicsObject = {
     vY: MeterPerSecond
 }
 
-export type PhysicsEvent = { type: PhysicsEventType, value: number }
+export type PhysicsEvent = { type: PhysicsEventType, vX: MeterPerSecond, vY: MeterPerSecond }
 
 export type PhysicsEventType = 'hitGround'
 
@@ -25,7 +25,7 @@ export function applyPhysics(deltaSeconds: Second, object: PhysicsObject, limitY
             object.vY = 0;
             object.vX = 0;
         } else {
-            event = { type: 'hitGround', value: Math.abs(object.vY) }
+            event = { type: 'hitGround', vX: object.vX, vY: object.vY }
             object.vY = -object.vY * REBOUND_FRICTION;
             object.vX = object.vX * REBOUND_FRICTION;
         }
