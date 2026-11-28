@@ -7,7 +7,7 @@ const INITIAL_VALUE: Second = 0
  * ### Un temps d'attente entre deux actions. 
  * #### "*Prennez le temps de réspirer ...*"
  * Un cooldown simple qui fait ce qu'on lui demande : Démarer, se mettre à jours et tant que 
- * la durée définit n'est pas atteinte, il ne peux plus etre relancé.
+ * la durée définit n'est pas atteinte, il peux etre relancé ou pas.
  */
 export class Cooldown {
 
@@ -25,10 +25,16 @@ export class Cooldown {
     public update(deltaSeconds: Second): void {
         if (!this.isReady) this.timeCompleted += deltaSeconds;
     }
-    /** permet de demarer le cooldown, ne fait rien si le timer tourne déjà */
+    /** Permet de demarer le cooldown, ne fait rien si le timer tourne déjà */
     public start(): void {
         if (this.isReady) this.timeCompleted = INITIAL_VALUE;
     }
+
+    /** Permet de mettre le cooldown à zéro, peu importe si il tournait ou pas */
+    public restart(): void {
+        this.timeCompleted = INITIAL_VALUE;
+    }
+
 
     /** C'est maintenant ? On peux ? Retoune `true` si c'est le bon moment. */
     public get isReady(): boolean {

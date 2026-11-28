@@ -173,8 +173,7 @@ Bugs rencontrés : `querySelector("game")` (balise, pas id) ; `<canvas #game>` (
 Angular, pas un id) ; `requestAnimationFrame` retiré de `loop()` avec `frameId` → une seule frame,
 dessinée avant le chargement des images (`drawImage` sur une image pas chargée ne dessine rien,
 sans erreur) ; `tsconfig` « chef d'orchestre » (`files: []` + `references`) sans ses enfants
-(TS18002) ; `(next: Second)` alors que rAF donne des millisecondes. **Reste** : `<link
-rel="stylesheet" src=…>` (`link` attend `href`), `styles.css` vide de toute façon.
+(TS18002) ; `(next: Second)` alors que rAF donne des millisecondes. `<link rel="stylesheet">` corrigé (`href`, 28/11/2026), `styles.css` donne le fond de la page.
 
 **Fait** : `World` (largeur, bornes `leftEnd`/`rightEnd`, contient un `Ground` et une `Clock` qui donne la couleur du
 ciel), `Ground` (bande dessinée sur toute la largeur du monde), `Camera` (suivi du personnage avec
@@ -639,8 +638,11 @@ drapeau dessiné avec la taille de la dune (à revoir si le PNG n'a pas la même
   (dessin / point d'apparition) ; noms `purse…`/`bourse…` mélangés ; `vX`/`vY` et
   `deltaSeconds` pas encore utilisés ; `Purse.content` en `public readonly` (le tableau reste
   modifiable : piste `readonly Collectible[]`) ; `fillText` du compteur = debug (aucun texte en
-  jeu). **Prochaine étape voulue** : la bourse se cache après quelques secondes sans gain
-  d'anneau (délai dans `config.ts`) et réapparaît dès qu'on en gagne.
+  jeu). **Bourse qui se cache (faite, 28/11/2026)** : un `Cooldown(HIDE_PURSE_DELAY)` (3 s, né prêt
+  donc bourse cachée au départ), `isVisible = !cooldown.isReady`, `update()` en haut
+  d'`updatePurse()`. Nouvelle méthode `Cooldown.restart()` (réarme même si ça tourne :
+  **debounce**) à côté de `start()` (anti-spam), appelée à chaque anneau ajouté **ou** retiré.
+  `timer`/`lastChange` retirés.
 - **Physique de la bourse (plan validé, à faire plus tard)** : dans Kingdom, les pièces tombent,
   s'empilent, glissent les unes sur les autres (effet **pousse-pièce**) et **débordent** du sac
   quand il y en a trop : c'est du gameplay, donc pas de « places d'arrivée » trichées.

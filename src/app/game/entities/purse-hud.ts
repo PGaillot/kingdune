@@ -1,4 +1,5 @@
 import { Pixel, METER_UNIT, SCREEN_WIDTH, GameMeter, Second, MeterPerSecond, Radian } from "../config";
+import { Cooldown } from "../cooldown";
 import { applyPhysics } from "../physics";
 import { Collectible } from "./collectible";
 import { Purse } from "./purse";
@@ -10,7 +11,6 @@ export type PurseItem = {
     vX: MeterPerSecond,
     vY: MeterPerSecond,
     rotation: Radian,
-    addedAt: Second
 }
 
 export const HIDE_PURSE_DELAY: Second = 3 // en secondes.
@@ -26,17 +26,17 @@ export class PurseHUD {
     margin: Pixel = 1 * METER_UNIT;
     pursePositionX: Pixel = SCREEN_WIDTH - this.purseWidth * METER_UNIT - this.margin;
     pursePositionY: Pixel = this.margin + 1 * METER_UNIT;
-    private timer: Second = 0;
-    private lastChange: Second = 0;
+    private cooldown: Cooldown = new Cooldown(HIDE_PURSE_DELAY);
     items: PurseItem[] = []
 
     constructor(private readonly purse: Purse) { };
 
     get isVisible(): boolean {
-        return this.lastChange + HIDE_PURSE_DELAY > this.timer;
+        return !this.cooldown.isReady
     }
 
-    updatePurse(deltaSeconds: number): void {
+    updatePurse(deltaSeconds: Second): void {
+        this.cooldown.update(deltaSeconds)
         //filtre les nouveau items
         this.purse.content.filter((collectible: Collectible) =>
             !this.items.some((purseItem: PurseItem) => purseItem.collectible === collectible))
@@ -50,7 +50,6 @@ export class PurseHUD {
         }).forEach((item: PurseItem) => this.removePurseItem(item))
 
         this.items.forEach((item: PurseItem) => applyPhysics(deltaSeconds, item, 0))
-        this.timer += deltaSeconds;
     };
 
     drawCollectible(purseItem: PurseItem, ctx: CanvasRenderingContext2D): void {
@@ -67,14 +66,14 @@ export class PurseHUD {
 
     addCollectible(collectible: Collectible): void {
         const randomRotation: number = (Math.random() * 300 - 150) * Math.PI / 180; // entre 150° et -150°
-        const purseItem: PurseItem = { collectible: collectible, vX: 0, vY: 0, x: 0, y: this.purseHeight + (this.margin / METER_UNIT), rotation: randomRotation, addedAt: this.timer };
+        const purseItem: PurseItem = { collectible: collectible, vX: 0, vY: 0, x: 0, y: this.purseHeight + (this.margin / METER_UNIT), rotation: randomRotation };
         this.items.push(purseItem);
-        this.lastChange = this.timer;
+        this.cooldown.restart();
     }
 
     removePurseItem(purseItem: PurseItem): void {
         this.items = this.items.filter((item: PurseItem) => item !== purseItem)
-        this.lastChange = this.timer;
+        this.cooldown.restart();
     }
 
     draw(ctx: CanvasRenderingContext2D): void {

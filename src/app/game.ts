@@ -41,7 +41,7 @@ export class Game {
   private readonly hitboxDebug: boolean = true;
   private readonly viewsDebug: boolean = false;
 
-  private readonly waterringsCountDebug: boolean = true;
+  private readonly waterringsCountDebug: boolean = false;
 
   // player
   get player(): PlayerCharacter {
