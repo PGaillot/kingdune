@@ -517,6 +517,36 @@ l'ordre du tableau ; `droppedBy` pas effacé dans `add()` ; piste d'une méthode
   `throwDistance` (m) mis dans `vX` (m/s) ; `y` de l'anneau pas remis au sol ; un autre PNJ
   peut attraper l'anneau en vol ; option `noUnusedParameters` évoquée.
 
+**Fléchettes des hunters (en cours, commit `2ac9240` du 28/11/2026)** : le pistolet maula du
+roman tire des **fléchettes** (*poison darts*, à ressort, ~40 m), d'où `Dart`
+(`entities/dart.ts`). Plan en 5 étapes : (1) fléchette seule (cloche, se plante, disparaît
+après un délai / un maximum dans le monde) ; (2) le hunter repère un muad'dib dans sa `view`,
+s'arrête et tire ; (3) collision fléchette ↔ muad'dib (testée par le `World`) → anneau +
+muad'dib retiré (dans Kingdom, l'archer **ramasse** la pièce et la rend au roi) ; (4) phases
+recharger / viser / tirer avec des `Cooldown` ; (5) imprécision. Questions ouvertes : calcul de
+`vX`/`vY` pour tomber à une distance donnée (fixer la durée du vol simplifie) ; qui connaît
+les muad'dib (même schéma que les lanceurs d'anneaux ?) ; cible qui bouge/disparaît pendant
+la visée.
+- **Fait (étape 1, en partie)** : `x`/`y` = **la pointe** ; hitbox = petit carré de 0,1 m
+  centré sur la pointe (seule la pointe a de la physique, le bâton n'est que du dessin :
+  forme visuelle ≠ forme de collision). `draw()` : `translate` sur le **centre** de la pointe
+  (converti une fois), `rotate(angle)`, `fillRect` **local** de `-longueur` à `0` (+
+  `DEPTH_OF_INSERTION` pour l'enfoncement, appliqué après la rotation). `angle` = getter
+  `atan2(-vY, vX)` en vol (signe moins : `y` du canvas descend) ; `hitAngle` figé au choc.
+  `PhysicsEvent` porte maintenant `vX`/`vY` **d'avant le rebond** (au lieu de `value`),
+  seulement dans la branche du vrai rebond ; `Collectible` lit `Math.abs(event.vY)`. Taille
+  visuelle en pixels de dessin (`3 / 16` m).
+- Bugs rencontrés : copie passée à `applyPhysics()` (encore) ; `y: hitbox.x` ; dessin en mètres
+  sans `convert()` ; décalages réglés au tâtonnement avant `rotate` (rotation autour du coin
+  de l'écran) ; pivot au bord gauche/droit au lieu du centre ; `atan2` sur la **position** au
+  lieu de la vitesse ; angle figé après l'inversion du rebond ; `applyPhysics()` modifiée pour
+  la seule fléchette (pièces qui traversent le sol, `if (event === undefined)` toujours faux) ;
+  noms d'événements inversés (sons perdus) ; événement à chaque frame au repos (sons muets).
+- Restent : disparition (délai / maximum), fléchette qui touche le sol à moins de 0,3 m/s ne
+  se plante pas (accepté) ; `METER_UNIT` (40) pas multiple de 16 (trait d'1 px de dessin =
+  2,5 px) ; rotation du pixel art (piste : sprites pré-tournés) ; partie enfoncée dessinée
+  par-dessus le sol ; hunters et fléchette de test en dur dans le `World` (pas commités).
+
 **À la reprise (02/11/2026) : zones d'errance des PNJ** (piste discutée, pas codée) :
 
 - la **machine à états choisit la zone** et la passe en paramètre à chaque frame, rien de

@@ -1,5 +1,5 @@
 import { Camera } from "../camera";
-import { CENTER, DAY_LIGHT_GRADIENT, Direction, GROUND, NIGHT_GRADIENT, SCREEN_HEIGHT, SCREEN_WIDTH, Second, Side, type GameMeter } from "../config";
+import { CENTER, DAY_LIGHT_GRADIENT, Direction, GROUND, MAX_DART_ON_WORLD, NIGHT_GRADIENT, SCREEN_HEIGHT, SCREEN_WIDTH, Second, Side, type GameMeter } from "../config";
 import { Sietch } from "./sietch";
 import { Ground } from "./ground";
 import { Catchbasin } from "./catchbasin";
@@ -159,7 +159,7 @@ export class World {
     get collectibleThrowers(): CollectibleThrower[] {
         return [
             ...this.workers,
-            //  ...this.hunters,
+            ...this.hunters,
             ...this.fremens
         ]
     }
@@ -234,6 +234,11 @@ export class World {
             const randomX: GameMeter = getRandomBetweenMinMax(this.sietchZone.x, this.sietchZone.x + this.sietchZone.width);
             this.pyons.push(new Pyon(randomX, GROUND, this.worldContext))
         }
+    }
+
+    private addDart(dart: Dart): void {
+        this.darts = [dart, ...this.darts];
+        this.darts = this.darts.slice(0, MAX_DART_ON_WORLD)
     }
 
     getRandomCatchbasinPositions(catchbasinCount: number): GameMeter[] {
@@ -316,7 +321,21 @@ export class World {
 
         this.hunters.forEach((hunter: Hunter) => {
             hunter.updateWorldContexte(this.worldContext);
-            hunter.update(deltaSeconds)
+            const dart: Dart | undefined = hunter.update(deltaSeconds);
+            if (dart !== undefined) this.addDart(dart)
+            const muaddibsTargeted: Muaddib[] =
+                this.muaddibs.filter((muaddib: Muaddib) => {
+                    return overlaps(hunter.view, muaddib.hitbox)
+                })
+
+            if (muaddibsTargeted.length < 1) {
+                hunter.target = undefined
+                return
+            }
+            const muaddibTargeted: Muaddib = muaddibsTargeted.reduce((a: Muaddib, b: Muaddib) =>
+                Math.abs(centerX(a.hitbox) - centerX(hunter.hitbox)) < Math.abs(centerX(b.hitbox) - centerX(hunter.hitbox)) ? a : b
+            );
+            hunter.target = muaddibTargeted;
         })
 
         this.pyonsCamps.forEach((pyonsCamp: PyonsCamp) => {
@@ -362,6 +381,15 @@ export class World {
         this.muaddibs.forEach((muaddib: Muaddib) => {
             muaddib.updateWorldContexte(this.worldContext);
             muaddib.update(deltaSeconds)
+            this.darts.forEach((dart: Dart) => {
+                if (dart.hasHitground) return
+                if (overlaps(dart.hitbox, muaddib.hitbox)) {
+                    const waterring: WaterRing = muaddib.die();
+                    this.darts = this.darts.filter((worldDart: Dart) => worldDart !== dart)
+                    this.muaddibs = this.muaddibs.filter((muaddibAlive: Muaddib) => muaddibAlive !== muaddib);
+                    this.collectibles.push(waterring)
+                }
+            })
         });
 
         taskDistributor(this.workersTasks, this.availableWorkers);

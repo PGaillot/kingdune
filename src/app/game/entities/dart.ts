@@ -16,6 +16,10 @@ export class Dart {
 
     hitAngle: Radian | undefined;
 
+    get hasHitground(): boolean {
+        return this.hitAngle !== undefined;
+    }
+
     constructor(public x: GameMeter, public y: GameMeter, vX: MeterPerSecond, vY: MeterPerSecond) {
         this.vX = vX;
         this.vY = vY;
