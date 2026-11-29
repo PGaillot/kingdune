@@ -10,8 +10,10 @@ import { Muaddib } from "./muaddib";
 import { Npc, WorldContext } from "./npc";
 import { Purse } from "./purse";
 
-const DEFAULT_OPTIONS: Partial<CharacterOptions> = { color: 'black' }
-const DELAY_BETWEEN_TWO_SHOTS: Second = 2;
+export type Obstacle = { height: GameMeter, distance: GameMeter };
+
+const DEFAULT_OPTIONS: Partial<CharacterOptions> = { color: 'black', viewDistance: 8 }
+const DELAY_BETWEEN_TWO_SHOTS: Second = 3;
 
 export class Hunter extends Npc<'hunt' | 'protect_sietch' | 'shot'> implements CollectibleThrower {
 
@@ -20,6 +22,8 @@ export class Hunter extends Npc<'hunt' | 'protect_sietch' | 'shot'> implements C
     target: Muaddib | undefined;
 
     shotCooldown: Cooldown = new Cooldown(DELAY_BETWEEN_TWO_SHOTS)
+
+    private readonly pistolHeightHold: GameMeter = 1.3;
 
     private throwCollectibleCooldown: Cooldown = new Cooldown(DELAY_BETWEEN_THROW_COLLECTIBLE);
 
@@ -51,21 +55,25 @@ export class Hunter extends Npc<'hunt' | 'protect_sietch' | 'shot'> implements C
         }
     }
 
-    getShootDuration(vX: MeterPerSecond, vY: MeterPerSecond): Second {
-        return ((vX * vY) / GRAVITY)
+    getShotSpeeds(target: Hitbox, firstObstacle?: Obstacle): { vX: MeterPerSecond, vY: MeterPerSecond } {
+        const minDistanceShot: GameMeter = 1;
+        const obstacle: Obstacle = firstObstacle ?? { height: this.pistolHeightHold, distance: minDistanceShot };
+        const distance: GameMeter = centerX(target) - centerX(this.hitbox)
+        const vY: MeterPerSecond = Math.sqrt(2 * GRAVITY * (obstacle.height - this.pistolHeightHold));
+        const shootDuration: Second = (vY / GRAVITY) + Math.sqrt((2 * obstacle.height) / GRAVITY)
+        const vX: MeterPerSecond = distance / shootDuration;
+        return { vX, vY }
     }
 
-    shoot(hitbox: Hitbox): Dart | undefined {
-        const pistolHeightHold: GameMeter = 1.3;
-        const verticalSpeed: MeterPerSecond = 4
-        const distance: GameMeter = centerX(hitbox) - centerX(this.hitbox)
+    shoot(target: Hitbox): Dart | undefined {
         if (!this.shotCooldown.isReady) return
         this.shotCooldown.start();
+        const shotSpeeds: { vX: MeterPerSecond, vY: MeterPerSecond } = this.getShotSpeeds(target)
         return new Dart(
             centerX(this.hitbox),
-            this.hitbox.y + pistolHeightHold,
-            distance,
-            verticalSpeed)
+            this.hitbox.y + this.pistolHeightHold,
+            shotSpeeds.vX,
+            shotSpeeds.vY)
     }
 
     override update(deltaSeconds: Second): Dart | undefined {

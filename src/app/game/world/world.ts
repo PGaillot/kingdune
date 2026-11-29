@@ -377,19 +377,20 @@ export class World {
             dart.update(deltaSeconds)
         })
 
-
         this.muaddibs.forEach((muaddib: Muaddib) => {
             muaddib.updateWorldContexte(this.worldContext);
             muaddib.update(deltaSeconds)
-            this.darts.forEach((dart: Dart) => {
-                if (dart.hasHitground) return
-                if (overlaps(dart.hitbox, muaddib.hitbox)) {
-                    const waterring: WaterRing = muaddib.die();
-                    this.darts = this.darts.filter((worldDart: Dart) => worldDart !== dart)
-                    this.muaddibs = this.muaddibs.filter((muaddibAlive: Muaddib) => muaddibAlive !== muaddib);
-                    this.collectibles.push(waterring)
-                }
+            const dart: Dart | undefined = this.darts.find((flyingDart: Dart) => {
+                if (flyingDart.hasHitground) return false;
+                return overlaps(flyingDart.hitbox, muaddib.hitbox)
             })
+
+            if (dart !== undefined) {
+                const waterring: WaterRing = muaddib.die();
+                this.darts = this.darts.filter((worldDart: Dart) => worldDart !== dart)
+                this.muaddibs = this.muaddibs.filter((muaddibAlive: Muaddib) => muaddibAlive !== muaddib);
+                this.collectibles.push(waterring);
+            }
         });
 
         taskDistributor(this.workersTasks, this.availableWorkers);
