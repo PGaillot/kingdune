@@ -8,6 +8,7 @@ import { Hitbox } from './hitbox';
 import { drawDebugWaterringsCount, drawDebugHitbox, drawViewHitbox } from './debug';
 import { AudioManager } from './game/audio-manager';
 import { PurseHolder } from './game/entities/purse';
+import { PauseMenu } from './game/menu/pause-menu';
 
 type HitboxObject = { hitbox: Hitbox };
 type ViewObject = { view: Hitbox };
@@ -24,7 +25,10 @@ export class Game {
 
     window.addEventListener('keydown', (event: KeyboardEvent) => { this.inputManager.inputPress(event); this.audioManager.audioResume() });
     window.addEventListener('keyup', (event: KeyboardEvent) => this.inputManager.inputRelease(event));
-    window.addEventListener('blur', (event: FocusEvent) => this.inputManager.onBlur());
+    window.addEventListener('blur', () => {
+      this.inputManager.onBlur();
+      this.pauseMenu.open();
+    });
   }
 
   private ctx: CanvasRenderingContext2D;
@@ -37,6 +41,8 @@ export class Game {
   public readonly world: World = new World(WORLD_RADIUS, this.audioManager);
   private playerController: PlayerController = new PlayerController(this.inputManager, this.player);
   public readonly camera: Camera = new Camera(SCREEN_HEIGHT, SCREEN_WIDTH, { x: this.player.x, y: this.player.y })
+
+  private pauseMenu: PauseMenu = new PauseMenu();
 
   private readonly hitboxDebug: boolean = true;
   private readonly viewsDebug: boolean = false;
@@ -75,6 +81,7 @@ export class Game {
     const deltaSeconds = this.lastTimestamp ? (timestamp - this.lastTimestamp) / 1000 : 0;
     this.lastTimestamp = timestamp;
     this.inputManager.updateClock(timestamp);
+    if (this.inputManager.isActive('pause')) this.pauseMenu.toggle();
     this.playerController.update(deltaSeconds, this.world);
     this.world.update(deltaSeconds)
     this.camera.follow({ x: this.player.x, y: this.player.y })
@@ -104,5 +111,7 @@ export class Game {
         drawDebugWaterringsCount(this.ctx, this.camera, character)
       })
     }
+
+    this.pauseMenu.draw(this.ctx)
   }
 }

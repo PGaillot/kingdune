@@ -41,7 +41,7 @@ export const MAX_DART_ON_WORLD: number = 20;
 /**
  * TOUCHES
  */
-export type KeyActionInGame = 'move_right' | 'move_left' | 'run_right' | 'run_left' | 'pay' | 'drop';
+export type KeyActionInGame = 'move_right' | 'move_left' | 'run_right' | 'run_left' | 'pay' | 'drop' | 'pause';
 
 export type ActionTrigger =
     'tap' // un tap rapide sur la touche declache l'action quand elle est relaché
@@ -56,4 +56,6 @@ export const INPUT_MAPPING: Record<KeyActionInGame, { keys: KeyboardKey[], trigg
     run_right: { keys: ['ArrowRight', 'KeyD'], trigger: 'double_tap_hold' },
     pay: { keys: ['ArrowDown', 'KeyS'], trigger: 'long_hold' },
     drop: { keys: ['ArrowDown', 'KeyS'], trigger: 'tap' },
+    pause: { keys: ['Escape'], trigger: 'tap' },
+
 }
