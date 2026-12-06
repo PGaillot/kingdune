@@ -27,7 +27,7 @@ export type WorldPoint = { x: GameMeter, y: GameMeter }
 /** Un point sur l'écran (le canvas), en pixels. y augmente vers le bas. */
 export type ScreenPoint = { x: Pixel, y: Pixel }
 
-export const METER_UNIT: Pixel = 40; // la taille d'un mètre en pixels dans le jeu
+export const METER_UNIT: Pixel = 32; // la taille d'un mètre en pixels dans le jeu
 
 export const DEFAULT_VIEW_DISTANCE: GameMeter = 4;
 export const DELAY_BETWEEN_THROW_COLLECTIBLE: Second = 0.2; // le delay entre deux piece lancé aux joueurs par un npc avec un bourse
