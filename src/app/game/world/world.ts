@@ -1,5 +1,5 @@
 import { Camera } from "../camera";
-import { CENTER, DAY_LIGHT_GRADIENT, Direction, GROUND, MAX_DART_ON_WORLD, NIGHT_GRADIENT, SCREEN_HEIGHT, SCREEN_WIDTH, Second, Side, type GameMeter } from "../config";
+import { CENTER, Direction, GROUND, MAX_DART_ON_WORLD, Second, Side, type GameMeter } from "../config";
 import { Sietch } from "./sietch";
 import { Ground } from "./ground";
 import { Catchbasin } from "./catchbasin";
@@ -21,7 +21,6 @@ import { Clock } from "../clock";
 import { WorldContext } from "../entities/npc";
 import { PyonsCamp } from "../entities/pyons-camp";
 import { Pyon } from "../entities/pyon";
-import { Celestial } from "../entities/celestial";
 import { Fremen } from "../entities/fremen";
 import type { PurseHolder } from "../entities/purse";
 import { Shop } from "../entities/buildings/shop";
@@ -32,12 +31,8 @@ import { Bush } from "../entities/bush";
 import { Tool } from "../entities/tool";
 import { AudioEvent, AudioManager } from "../audio-manager";
 import { CollectibleThrower } from "../interfaces/collectible-thrower";
-import { Dart } from "../entities/dart";
-
-const MOON_IMAGE: HTMLImageElement = new Image();
-const SUN_IMAGE: HTMLImageElement = new Image();
-MOON_IMAGE.src = 'ressources/celestial/moon.png';
-SUN_IMAGE.src = 'ressources/celestial/sun.png';
+import { Dart } from "../entities/dart"
+import { Sky } from "./sky";
 
 const HAMMER_IMAGE: HTMLImageElement = new Image();
 HAMMER_IMAGE.src = 'ressources/tools/hammer.png';
@@ -55,6 +50,7 @@ export class World {
     clock: Clock;
     readonly player: PlayerCharacter;
     readonly ground: Ground;
+    sky: Sky;
     catchbasins: Catchbasin[] = [];
     sietch: Sietch;
     collectibles: Collectible[] = [];
@@ -65,8 +61,6 @@ export class World {
     pyonsCamps: PyonsCamp[] = [];
     pyons: Pyon[] = [];
     fremens: Fremen[] = [];
-    moon: Celestial;
-    sun: Celestial;
     workersShop: Shop;
     pistolShop: Shop;
     initialSietchPyons: number = 4;
@@ -75,9 +69,8 @@ export class World {
     bushes: Bush[] = [];
 
     constructor(public readonly radius: GameMeter, public audioManager: AudioManager, catchbasinCount: number = 20) {
-        this.clock = new Clock(0)
-        this.sun = new Celestial(3, SUN_IMAGE, this.clock, 0)
-        this.moon = new Celestial(3, MOON_IMAGE, this.clock, 180)
+        this.clock = new Clock(0);
+        this.sky = new Sky(this.clock)
         this.ground = new Ground(this.leftEnd, this.width);
         this.catchbasins = this.getRandomCatchbasinPositions(catchbasinCount).map((x) => new Catchbasin(x));
         this.sietch = new Sietch();
@@ -398,15 +391,9 @@ export class World {
     }
 
     public draw(ctx: CanvasRenderingContext2D, camera: Camera): void {
-        const gradient: CanvasGradient = ctx.createLinearGradient(0, 0, 0, camera.convert({ x: 0, y: GROUND }).y)
-        const gradientColors: string[] = this.clock.timeOfDay === 'day' ? DAY_LIGHT_GRADIENT : NIGHT_GRADIENT;
-        gradientColors.forEach((color: string, index: number) => gradient.addColorStop(index / (gradientColors.length - 1), color))
 
-        ctx.fillStyle = gradient;
-        ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 
-        this.moon.draw(ctx, camera);
-        this.sun.draw(ctx, camera);
+        this.sky.draw(ctx, camera)
 
         this.ground.draw(ctx, camera);
         this.purchasables.forEach((purchasable: Purchasable) => targetHighlight(ctx, camera, purchasable, this.player.target === purchasable))
